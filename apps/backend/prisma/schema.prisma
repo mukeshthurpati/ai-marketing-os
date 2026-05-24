@@ -1,0 +1,1710 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ================================================
+// ENUMS
+// ================================================
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  PENDING_VERIFICATION
+}
+
+enum TenantStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  TRIAL
+}
+
+enum SystemRole {
+  SUPER_ADMIN
+  TENANT_OWNER
+  TENANT_ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum PlanTier {
+  FREE_TRIAL
+  STARTER
+  CREATOR
+  BUSINESS
+  AGENCY
+  ENTERPRISE
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  INACTIVE
+  CANCELLED
+  PAST_DUE
+  TRIALING
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum PaymentGateway {
+  RAZORPAY
+  STRIPE
+  MANUAL
+}
+
+enum CreditTransactionType {
+  SUBSCRIPTION_RENEWAL
+  MANUAL_ADD
+  RESERVATION
+  DEDUCTION
+  REFUND
+  EXPIRY
+  ADMIN_ADJUSTMENT
+  PURCHASE
+}
+
+enum VideoProjectStatus {
+  DRAFT
+  GENERATING_PREVIEW
+  PREVIEW_READY
+  EDITING
+  GENERATING_FINAL
+  COMPLETED
+  FAILED
+  ARCHIVED
+}
+
+enum VideoJobStatus {
+  DRAFT
+  QUEUED
+  PROCESSING
+  WAITING_FOR_WEBHOOK
+  COMPLETED
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum VideoJobType {
+  AVATAR_VIDEO
+  REEL
+  PRODUCT_AD
+  FOUNDER_VIDEO
+  TRAINING_VIDEO
+  EXPLAINER_VIDEO
+  VOICEOVER
+  DUBBING
+  TRANSCRIPTION
+  CAPTION_GENERATION
+  THUMBNAIL_GENERATION
+  PREVIEW
+  EXPORT
+  LIP_SYNC
+}
+
+enum AssetType {
+  VIDEO
+  IMAGE
+  AUDIO
+  VOICE_SAMPLE
+  THUMBNAIL
+  SUBTITLE
+  LOGO
+  FONT
+  MUSIC
+  BROLL
+  EXPORT
+  REFERENCE_MEDIA
+}
+
+enum PostStatus {
+  DRAFT
+  PENDING_APPROVAL
+  SCHEDULED
+  PUBLISHING
+  PUBLISHED
+  FAILED
+  CANCELLED
+}
+
+enum SocialPlatform {
+  INSTAGRAM
+  FACEBOOK
+  LINKEDIN
+  YOUTUBE
+  TWITTER
+  PINTEREST
+  TIKTOK
+  GOOGLE_BUSINESS
+  WHATSAPP
+  EMAIL
+}
+
+enum IntegrationProvider {
+  INSTAGRAM
+  FACEBOOK
+  LINKEDIN
+  YOUTUBE
+  TWITTER
+  PINTEREST
+  TIKTOK
+  GOOGLE_BUSINESS
+  WHATSAPP_BUSINESS
+  HUBSPOT
+  ZOHO_CRM
+  SALESFORCE
+  MAILCHIMP
+  BREVO
+  ACTIVE_CAMPAIGN
+  GOOGLE_ANALYTICS
+  META_ADS
+  GOOGLE_ADS
+  LINKEDIN_ADS
+  RAZORPAY
+  STRIPE
+  ZAPIER
+  MAKE
+}
+
+enum IntegrationStatus {
+  CONNECTED
+  DISCONNECTED
+  ERROR
+  EXPIRED
+  PENDING
+}
+
+enum AIProviderType {
+  HEYGEN
+  DID
+  TAVUS
+  ELEVENLABS
+  OPENAI_TTS
+  AZURE_SPEECH
+  GOOGLE_SPEECH
+  RUNWAY
+  KLING
+  HIGGSFIELD
+  WHISPER
+  DEEPGRAM
+  OPENAI
+  ANTHROPIC
+  STABILITY_AI
+  MOCK
+}
+
+enum GenerationStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum LogLevel {
+  INFO
+  WARN
+  ERROR
+  DEBUG
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+  ARCHIVED
+}
+
+enum AutomationTrigger {
+  VIDEO_GENERATED
+  POST_APPROVED
+  POST_FAILED
+  CAMPAIGN_STARTED
+  CREDITS_LOW
+  LEAD_RESPONDED
+  NEW_FOLLOWER
+  VIDEO_PUBLISHED
+  LEAD_CREATED
+}
+
+enum AutomationAction {
+  CREATE_CAPTION
+  SCHEDULE_POST
+  SEND_WHATSAPP
+  GENERATE_CONTENT_PLAN
+  NOTIFY_TEAM
+  PUSH_TO_CRM
+  TRACK_ANALYTICS
+  SEND_EMAIL
+}
+
+enum LeadStatus {
+  NEW
+  QUALIFIED
+  IN_PROGRESS
+  CONVERTED
+  LOST
+}
+
+// ================================================
+// CORE: TENANTS & USERS
+// ================================================
+
+model Tenant {
+  id        String       @id @default(cuid())
+  slug      String       @unique
+  name      String
+  status    TenantStatus @default(TRIAL)
+  plan      PlanTier     @default(FREE_TRIAL)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  deletedAt DateTime?
+
+  profile            TenantProfile?
+  members            TenantMember[]
+  subscriptions      Subscription[]
+  payments           Payment[]
+  invoices           Invoice[]
+  creditBalance      CreditBalance?
+  creditTransactions CreditTransaction[]
+  videoProjects      VideoProject[]
+  videoJobs          VideoJob[]
+  templates          Template[]
+  avatars            Avatar[]
+  voices             Voice[]
+  brandKits          BrandKit[]
+  exports            Export[]
+  integrations       Integration[]
+  connectedAccounts  ConnectedAccount[]
+  socialPosts        SocialPost[]
+  campaigns          Campaign[]
+  brandVoices        BrandVoice[]
+  aiGenerations      AIGeneration[]
+  crmLeads           CRMLead[]
+  automationRules    AutomationRule[]
+  supportTickets     SupportTicket[]
+  activityLogs       ActivityLog[]
+  securityLogs       SecurityLog[]
+  costLogs           CostLog[]
+  assetFolders       AssetFolder[]
+  assetLibrary       AssetLibrary[]
+  referenceMedia     ReferenceMedia[]
+  languageSetting    LanguageSetting?
+  lipSyncJobs        LipSyncJob[]
+  dubbingJobs        DubbingJob[]
+  transcriptionJobs  TranscriptionJob[]
+  subtitleJobs       SubtitleJob[]
+  unifiedInbox       UnifiedInbox[]
+  contentCalendar    ContentCalendar[]
+  aiGeneratedContents AIGeneratedContent[]
+  usageAnalytics     UsageAnalytic[]
+
+  @@map("tenants")
+}
+
+model TenantProfile {
+  id              String   @id @default(cuid())
+  tenantId        String   @unique
+  companyName     String
+  logoUrl         String?
+  website         String?
+  industry        String?
+  targetAudience  String?
+  brandColors     Json?
+  defaultLanguage String   @default("en")
+  billingName     String?
+  billingEmail    String?
+  gstNumber       String?
+  phone           String?
+  address         Json?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_profiles")
+}
+
+model User {
+  id            String     @id @default(cuid())
+  email         String     @unique
+  passwordHash  String?
+  emailVerified Boolean    @default(false)
+  status        UserStatus @default(PENDING_VERIFICATION)
+  systemRole    SystemRole @default(VIEWER)
+  lastLoginAt   DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  deletedAt     DateTime?
+
+  profile             UserProfile?
+  tenantMemberships   TenantMember[]
+  videoProjects       VideoProject[]
+  videoJobs           VideoJob[]
+  aiGenerations       AIGeneration[]
+  socialPosts         SocialPost[]
+  activityLogs        ActivityLog[]
+  securityLogs        SecurityLog[]
+  supportTickets      SupportTicket[]
+  creditTransactions  CreditTransaction[]
+  assetFolders        AssetFolder[]
+  referenceMedia      ReferenceMedia[]
+  lipSyncJobs         LipSyncJob[]
+  dubbingJobs         DubbingJob[]
+  transcriptionJobs   TranscriptionJob[]
+  subtitleJobs        SubtitleJob[]
+  postApprovals       PostApproval[]
+  assignedInbox       UnifiedInbox[]      @relation("AssignedInbox")
+  aiGeneratedContents AIGeneratedContent[]
+  refreshTokens       RefreshToken[]
+
+  @@map("users")
+}
+
+model UserProfile {
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  firstName            String
+  lastName             String?
+  displayName          String?
+  photoUrl             String?
+  phone                String?
+  languagePreference   String   @default("en")
+  timezone             String   @default("Asia/Kolkata")
+  notificationSettings Json?
+  onboardingCompleted  Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  isRevoked Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+model TenantMember {
+  id        String     @id @default(cuid())
+  tenantId  String
+  userId    String
+  role      SystemRole @default(VIEWER)
+  joinedAt  DateTime   @default(now())
+  invitedBy String?
+  isActive  Boolean    @default(true)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId])
+  @@map("tenant_members")
+}
+
+// ================================================
+// PLANS & BILLING
+// ================================================
+
+model Plan {
+  id                String   @id @default(cuid())
+  tier              PlanTier @unique
+  name              String
+  description       String?
+  monthlyCredits    Int
+  maxTeamMembers    Int
+  maxStorageBytes   BigInt
+  maxBrandKits      Int
+  exportQuality     String   @default("1080p")
+  hasWatermark      Boolean  @default(true)
+  hasBulkGeneration Boolean  @default(false)
+  hasCustomAvatars  Boolean  @default(false)
+  hasAPIAccess      Boolean  @default(false)
+  hasPriorityQueue  Boolean  @default(false)
+  hasAnalytics      Boolean  @default(false)
+  hasCRM            Boolean  @default(false)
+  hasWhiteLabel     Boolean  @default(false)
+  priceMonthlyINR   Decimal?
+  priceYearlyINR    Decimal?
+  priceMonthlyUSD   Decimal?
+  priceYearlyUSD    Decimal?
+  features          Json?
+  isActive          Boolean  @default(true)
+  sortOrder         Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+model Subscription {
+  id                 String             @id @default(cuid())
+  tenantId           String
+  planId             String
+  status             SubscriptionStatus @default(TRIALING)
+  currentPeriodStart DateTime
+  currentPeriodEnd   DateTime
+  cancelAtPeriodEnd  Boolean            @default(false)
+  gatewaySubId       String?
+  gateway            PaymentGateway     @default(RAZORPAY)
+  metadata           Json?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id])
+  plan     Plan      @relation(fields: [planId], references: [id])
+  payments Payment[]
+
+  @@map("subscriptions")
+}
+
+model Payment {
+  id                String         @id @default(cuid())
+  tenantId          String
+  subscriptionId    String?
+  gateway           PaymentGateway @default(RAZORPAY)
+  gatewayPaymentId  String?        @unique
+  gatewayOrderId    String?
+  amount            Decimal
+  currency          String         @default("INR")
+  status            PaymentStatus  @default(PENDING)
+  creditsAdded      Int            @default(0)
+  description       String?
+  metadata          Json?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id])
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id])
+  invoice      Invoice?
+
+  @@map("payments")
+}
+
+model Invoice {
+  id            String   @id @default(cuid())
+  tenantId      String
+  paymentId     String   @unique
+  invoiceNumber String   @unique
+  amount        Decimal
+  currency      String   @default("INR")
+  taxAmount     Decimal  @default(0)
+  taxRate       Decimal  @default(0)
+  pdfUrl        String?
+  issuedAt      DateTime @default(now())
+  dueAt         DateTime?
+  paidAt        DateTime?
+  metadata      Json?
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  payment Payment @relation(fields: [paymentId], references: [id])
+
+  @@map("invoices")
+}
+
+// ================================================
+// CREDITS
+// ================================================
+
+model CreditBalance {
+  id           String   @id @default(cuid())
+  tenantId     String   @unique
+  total        Int      @default(0)
+  reserved     Int      @default(0)
+  available    Int      @default(0)
+  lifetimeUsed Int      @default(0)
+  updatedAt    DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("credit_balances")
+}
+
+model CreditTransaction {
+  id          String                @id @default(cuid())
+  tenantId    String
+  userId      String?
+  type        CreditTransactionType
+  amount      Int
+  balanceAfter Int
+  description String
+  jobId       String?
+  metadata    Json?
+  createdAt   DateTime              @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  user   User?  @relation(fields: [userId], references: [id])
+
+  @@index([tenantId, createdAt])
+  @@map("credit_transactions")
+}
+
+// ================================================
+// VIDEO PROJECTS & JOBS
+// ================================================
+
+model VideoProject {
+  id             String             @id @default(cuid())
+  tenantId       String
+  userId         String
+  title          String
+  description    String?
+  status         VideoProjectStatus @default(DRAFT)
+  type           VideoJobType
+  aspectRatio    String             @default("9:16")
+  language       String             @default("hi")
+  script         String?
+  hook           String?
+  sceneBreakdown Json?
+  captionStyle   Json?
+  brandKitId     String?
+  templateId     String?
+  avatarId       String?
+  voiceId        String?
+  tags           String[]
+  metadata       Json?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  deletedAt      DateTime?
+
+  tenant     Tenant       @relation(fields: [tenantId], references: [id])
+  user       User         @relation(fields: [userId], references: [id])
+  jobs       VideoJob[]
+  assets     VideoAsset[]
+  exports    Export[]
+  thumbnails Thumbnail[]
+  captions   Caption[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, createdAt])
+  @@map("video_projects")
+}
+
+model VideoJob {
+  id               String         @id @default(cuid())
+  tenantId         String
+  userId           String
+  projectId        String?
+  type             VideoJobType
+  status           VideoJobStatus @default(DRAFT)
+  priority         Int            @default(5)
+  provider         AIProviderType?
+  providerJobId    String?
+  inputData        Json
+  outputUrl        String?
+  previewUrl       String?
+  thumbnailUrl     String?
+  creditsReserved  Int            @default(0)
+  creditsUsed      Int            @default(0)
+  apiCost          Decimal?
+  durationSeconds  Int?
+  errorMessage     String?
+  retryCount       Int            @default(0)
+  webhookReceived  Boolean        @default(false)
+  queueJobId       String?
+  queuedAt         DateTime?
+  startedAt        DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id])
+  user         User          @relation(fields: [userId], references: [id])
+  project      VideoProject? @relation(fields: [projectId], references: [id])
+  providerLogs AIProviderLog[]
+
+  @@index([tenantId, status])
+  @@index([status, queuedAt])
+  @@map("video_jobs")
+}
+
+model VideoAsset {
+  id        String    @id @default(cuid())
+  tenantId  String
+  projectId String
+  type      AssetType
+  name      String
+  url       String
+  storageKey String
+  size      BigInt?
+  mimeType  String?
+  duration  Int?
+  width     Int?
+  height    Int?
+  metadata  Json?
+  createdAt DateTime  @default(now())
+
+  project VideoProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("video_assets")
+}
+
+// ================================================
+// TEMPLATES, AVATARS, VOICES
+// ================================================
+
+model Template {
+  id           String       @id @default(cuid())
+  tenantId     String?
+  name         String
+  description  String?
+  type         VideoJobType
+  thumbnailUrl String?
+  previewUrl   String?
+  config       Json
+  tags         String[]
+  languages    String[]
+  isPublic     Boolean      @default(false)
+  isPremium    Boolean      @default(false)
+  usageCount   Int          @default(0)
+  createdBy    String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id])
+
+  @@map("templates")
+}
+
+model Avatar {
+  id               String         @id @default(cuid())
+  tenantId         String?
+  name             String
+  provider         AIProviderType
+  providerAvatarId String?
+  thumbnailUrl     String?
+  previewVideoUrl  String?
+  gender           String?
+  ethnicity        String?
+  style            String?
+  languages        String[]
+  isCustom         Boolean        @default(false)
+  isApproved       Boolean        @default(true)
+  isPremium        Boolean        @default(false)
+  consentGiven     Boolean        @default(false)
+  consentAt        DateTime?
+  isActive         Boolean        @default(true)
+  metadata         Json?
+  createdAt        DateTime       @default(now())
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id])
+
+  @@map("avatars")
+}
+
+model Voice {
+  id              String         @id @default(cuid())
+  tenantId        String?
+  name            String
+  provider        AIProviderType
+  providerVoiceId String?
+  language        String
+  languageCode    String?
+  accent          String?
+  gender          String?
+  age             String?
+  style           String?
+  previewUrl      String?
+  isCustom        Boolean        @default(false)
+  isCloned        Boolean        @default(false)
+  consentGiven    Boolean        @default(false)
+  consentAt       DateTime?
+  isActive        Boolean        @default(true)
+  metadata        Json?
+  createdAt       DateTime       @default(now())
+
+  tenant       Tenant?       @relation(fields: [tenantId], references: [id])
+  voiceProfile VoiceProfile?
+
+  @@map("voices")
+}
+
+model VoiceProfile {
+  id        String   @id @default(cuid())
+  voiceId   String   @unique
+  tenantId  String
+  sampleUrl String?
+  style     Json?
+  languages String[]
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  voice Voice @relation(fields: [voiceId], references: [id], onDelete: Cascade)
+
+  @@map("voice_profiles")
+}
+
+model Caption {
+  id           String         @id @default(cuid())
+  tenantId     String
+  projectId    String
+  language     String
+  content      Json
+  style        Json?
+  provider     AIProviderType?
+  isManualEdit Boolean        @default(false)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  project VideoProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("captions")
+}
+
+model Thumbnail {
+  id         String         @id @default(cuid())
+  tenantId   String
+  projectId  String
+  url        String
+  storageKey String
+  prompt     String?
+  provider   AIProviderType?
+  style      String?
+  width      Int?
+  height     Int?
+  isSelected Boolean        @default(false)
+  createdAt  DateTime       @default(now())
+
+  project VideoProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("thumbnails")
+}
+
+model BrandKit {
+  id           String   @id @default(cuid())
+  tenantId     String
+  name         String
+  logoUrl      String?
+  colors       Json?
+  fonts        Json?
+  voiceId      String?
+  captionStyle Json?
+  watermarkUrl String?
+  isDefault    Boolean  @default(false)
+  metadata     Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("brand_kits")
+}
+
+model Export {
+  id          String   @id @default(cuid())
+  tenantId    String
+  projectId   String
+  platform    String
+  quality     String   @default("1080p")
+  format      String   @default("mp4")
+  aspectRatio String
+  url         String?
+  storageKey  String?
+  size        BigInt?
+  hasWatermark Boolean @default(false)
+  status      String   @default("pending")
+  creditsUsed Int      @default(0)
+  createdAt   DateTime @default(now())
+  completedAt DateTime?
+
+  tenant  Tenant       @relation(fields: [tenantId], references: [id])
+  project VideoProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("exports")
+}
+
+// ================================================
+// AI PROVIDER & GENERATION LOGS
+// ================================================
+
+model AIProviderLog {
+  id           String         @id @default(cuid())
+  tenantId     String?
+  userId       String?
+  jobId        String?
+  provider     AIProviderType
+  operation    String
+  requestId    String?
+  requestData  Json?
+  responseData Json?
+  status       GenerationStatus
+  apiCost      Decimal?
+  creditsUsed  Int?
+  durationMs   Int?
+  language     String?
+  modelUsed    String?
+  errorMessage String?
+  retryCount   Int            @default(0)
+  createdAt    DateTime       @default(now())
+  completedAt  DateTime?
+
+  job VideoJob? @relation(fields: [jobId], references: [id])
+
+  @@index([provider, createdAt])
+  @@index([tenantId, createdAt])
+  @@map("ai_provider_logs")
+}
+
+model AIGeneration {
+  id                String           @id @default(cuid())
+  tenantId          String
+  userId            String
+  type              String
+  provider          AIProviderType
+  prompt            String?
+  inputData         Json?
+  outputUrl         String?
+  outputData        Json?
+  language          String?
+  modelUsed         String?
+  status            GenerationStatus @default(PENDING)
+  creditsUsed       Int              @default(0)
+  apiCost           Decimal?
+  userFeedback      Int?
+  regenerationCount Int              @default(0)
+  createdAt         DateTime         @default(now())
+  completedAt       DateTime?
+
+  tenant   Tenant               @relation(fields: [tenantId], references: [id])
+  user     User                 @relation(fields: [userId], references: [id])
+  versions AIGenerationVersion[]
+
+  @@index([tenantId, type])
+  @@map("ai_generations")
+}
+
+model AIGenerationVersion {
+  id           String   @id @default(cuid())
+  generationId String
+  version      Int
+  outputUrl    String?
+  outputData   Json?
+  prompt       String?
+  creditsUsed  Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  generation AIGeneration @relation(fields: [generationId], references: [id], onDelete: Cascade)
+
+  @@map("ai_generation_versions")
+}
+
+model ModelProviderLog {
+  id           String         @id @default(cuid())
+  provider     AIProviderType
+  model        String
+  tenantId     String?
+  operation    String
+  inputTokens  Int?
+  outputTokens Int?
+  cost         Decimal?
+  latencyMs    Int?
+  success      Boolean
+  error        String?
+  createdAt    DateTime       @default(now())
+
+  @@index([provider, createdAt])
+  @@map("model_provider_logs")
+}
+
+model ProviderHealthLog {
+  id        String         @id @default(cuid())
+  provider  AIProviderType
+  isHealthy Boolean
+  latencyMs Int?
+  errorRate Decimal?
+  checkedAt DateTime       @default(now())
+  metadata  Json?
+
+  @@index([provider, checkedAt])
+  @@map("provider_health_logs")
+}
+
+model WebhookEvent {
+  id          String   @id @default(cuid())
+  provider    String
+  eventType   String
+  payload     Json
+  signature   String?
+  isProcessed Boolean  @default(false)
+  jobId       String?
+  tenantId    String?
+  error       String?
+  receivedAt  DateTime @default(now())
+  processedAt DateTime?
+
+  @@index([provider, isProcessed])
+  @@map("webhook_events")
+}
+
+// ================================================
+// SPECIALIZED JOB MODELS
+// ================================================
+
+model LipSyncJob {
+  id           String         @id @default(cuid())
+  tenantId     String
+  userId       String
+  videoUrl     String
+  audioUrl     String?
+  script       String?
+  language     String
+  provider     AIProviderType
+  status       VideoJobStatus @default(DRAFT)
+  outputUrl    String?
+  creditsUsed  Int            @default(0)
+  apiCost      Decimal?
+  errorMessage String?
+  createdAt    DateTime       @default(now())
+  completedAt  DateTime?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@map("lip_sync_jobs")
+}
+
+model DubbingJob {
+  id             String         @id @default(cuid())
+  tenantId       String
+  userId         String
+  videoUrl       String
+  sourceLanguage String
+  targetLanguage String
+  provider       AIProviderType
+  voiceId        String?
+  status         VideoJobStatus @default(DRAFT)
+  outputUrl      String?
+  creditsUsed    Int            @default(0)
+  apiCost        Decimal?
+  errorMessage   String?
+  createdAt      DateTime       @default(now())
+  completedAt    DateTime?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@map("dubbing_jobs")
+}
+
+model TranscriptionJob {
+  id           String         @id @default(cuid())
+  tenantId     String
+  userId       String
+  videoUrl     String
+  language     String
+  provider     AIProviderType
+  status       VideoJobStatus @default(DRAFT)
+  transcript   Json?
+  outputUrl    String?
+  creditsUsed  Int            @default(0)
+  apiCost      Decimal?
+  errorMessage String?
+  createdAt    DateTime       @default(now())
+  completedAt  DateTime?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@map("transcription_jobs")
+}
+
+model SubtitleJob {
+  id           String         @id @default(cuid())
+  tenantId     String
+  userId       String
+  videoUrl     String
+  language     String
+  style        Json?
+  provider     AIProviderType
+  status       VideoJobStatus @default(DRAFT)
+  subtitles    Json?
+  outputUrl    String?
+  srtUrl       String?
+  vttUrl       String?
+  creditsUsed  Int            @default(0)
+  apiCost      Decimal?
+  errorMessage String?
+  createdAt    DateTime       @default(now())
+  completedAt  DateTime?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@map("subtitle_jobs")
+}
+
+// ================================================
+// ASSET LIBRARY
+// ================================================
+
+model AssetFolder {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  name      String
+  parentId  String?
+  color     String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id])
+  user     User          @relation(fields: [userId], references: [id])
+  parent   AssetFolder?  @relation("FolderTree", fields: [parentId], references: [id])
+  children AssetFolder[] @relation("FolderTree")
+  assets   AssetLibrary[]
+
+  @@map("asset_folders")
+}
+
+model AssetLibrary {
+  id           String    @id @default(cuid())
+  tenantId     String
+  folderId     String?
+  name         String
+  type         AssetType
+  url          String
+  thumbnailUrl String?
+  storageKey   String
+  size         BigInt?
+  mimeType     String?
+  duration     Int?
+  width        Int?
+  height       Int?
+  tags         String[]
+  isPublic     Boolean   @default(false)
+  metadata     Json?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  tenant   Tenant         @relation(fields: [tenantId], references: [id])
+  folder   AssetFolder?   @relation(fields: [folderId], references: [id])
+  assetTags AssetTagRelation[]
+
+  @@index([tenantId, type])
+  @@map("asset_library")
+}
+
+model AssetTag {
+  id       String @id @default(cuid())
+  tenantId String
+  name     String
+  color    String?
+
+  assets AssetTagRelation[]
+
+  @@unique([tenantId, name])
+  @@map("asset_tags")
+}
+
+model AssetTagRelation {
+  assetId String
+  tagId   String
+
+  asset AssetLibrary @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  tag   AssetTag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([assetId, tagId])
+  @@map("asset_tag_relations")
+}
+
+model ReferenceMedia {
+  id          String    @id @default(cuid())
+  tenantId    String
+  userId      String
+  name        String
+  type        AssetType
+  url         String
+  storageKey  String
+  size        BigInt?
+  mimeType    String?
+  tags        String[]
+  description String?
+  styleData   Json?
+  projectId   String?
+  metadata    Json?
+  createdAt   DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@map("reference_media")
+}
+
+// ================================================
+// SOCIAL MEDIA & SCHEDULER
+// ================================================
+
+model Integration {
+  id           String              @id @default(cuid())
+  tenantId     String
+  provider     IntegrationProvider
+  status       IntegrationStatus   @default(DISCONNECTED)
+  config       Json?
+  webhookUrl   String?
+  lastSyncAt   DateTime?
+  errorMessage String?
+  metadata     Json?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  tenant            Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  connectedAccounts ConnectedAccount[]
+  integrationLogs   IntegrationLog[]
+
+  @@unique([tenantId, provider])
+  @@map("integrations")
+}
+
+model ConnectedAccount {
+  id             String              @id @default(cuid())
+  tenantId       String
+  integrationId  String
+  provider       IntegrationProvider
+  accountId      String
+  accountName    String?
+  accountType    String?
+  accessToken    String?
+  refreshToken   String?
+  tokenExpiresAt DateTime?
+  permissions    String[]
+  metadata       Json?
+  isActive       Boolean             @default(true)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  integration Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  socialPosts SocialPost[]
+
+  @@map("connected_accounts")
+}
+
+model IntegrationLog {
+  id            String   @id @default(cuid())
+  integrationId String
+  operation     String
+  status        String
+  request       Json?
+  response      Json?
+  error         String?
+  createdAt     DateTime @default(now())
+
+  integration Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  @@map("integration_logs")
+}
+
+model SocialPost {
+  id                 String           @id @default(cuid())
+  tenantId           String
+  userId             String
+  connectedAccountId String?
+  campaignId         String?
+  platform           SocialPlatform
+  content            String
+  mediaUrls          String[]
+  hashtags           String[]
+  status             PostStatus       @default(DRAFT)
+  scheduledFor       DateTime?
+  publishedAt        DateTime?
+  platformPostId     String?
+  platformPostUrl    String?
+  failureReason      String?
+  retryCount         Int              @default(0)
+  approvalRequired   Boolean          @default(false)
+  metadata           Json?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  tenant           Tenant            @relation(fields: [tenantId], references: [id])
+  user             User              @relation(fields: [userId], references: [id])
+  connectedAccount ConnectedAccount? @relation(fields: [connectedAccountId], references: [id])
+  campaign         Campaign?         @relation(fields: [campaignId], references: [id])
+  approvals        PostApproval[]
+  analytics        SocialAnalytic[]
+  comments         SocialComment[]
+  calendarEntries  ContentCalendar[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, scheduledFor])
+  @@map("social_posts")
+}
+
+model PostApproval {
+  id         String   @id @default(cuid())
+  postId     String
+  reviewerId String
+  status     String
+  comment    String?
+  createdAt  DateTime @default(now())
+
+  post     SocialPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reviewer User       @relation(fields: [reviewerId], references: [id])
+
+  @@map("post_approvals")
+}
+
+model Campaign {
+  id          String         @id @default(cuid())
+  tenantId    String
+  name        String
+  description String?
+  goal        String?
+  status      CampaignStatus @default(DRAFT)
+  platforms   SocialPlatform[]
+  startDate   DateTime?
+  endDate     DateTime?
+  budget      Decimal?
+  audience    Json?
+  metadata    Json?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  tenant    Tenant          @relation(fields: [tenantId], references: [id])
+  posts     SocialPost[]
+  analytics SocialAnalytic[]
+
+  @@map("campaigns")
+}
+
+model ContentCalendar {
+  id        String          @id @default(cuid())
+  tenantId  String
+  postId    String?
+  date      DateTime
+  platform  SocialPlatform?
+  title     String?
+  notes     String?
+  color     String?
+  metadata  Json?
+  createdAt DateTime        @default(now())
+
+  tenant Tenant      @relation(fields: [tenantId], references: [id])
+  post   SocialPost? @relation(fields: [postId], references: [id])
+
+  @@index([tenantId, date])
+  @@map("content_calendar")
+}
+
+model BrandVoice {
+  id                 String   @id @default(cuid())
+  tenantId           String
+  name               String
+  tone               String?
+  vocabulary         String[]
+  bannedWords        String[]
+  preferredCTA       String?
+  writingStyle       String?
+  industry           String?
+  targetAudience     String?
+  formalityLevel     Int      @default(3)
+  emojiUsage         Boolean  @default(false)
+  languagePreference String   @default("en")
+  voiceType          String?
+  sampleContent      String?
+  systemPrompt       String?
+  isDefault          Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("brand_voices")
+}
+
+model AIGeneratedContent {
+  id           String   @id @default(cuid())
+  tenantId     String
+  userId       String
+  type         String
+  platform     String?
+  language     String   @default("en")
+  brandVoiceId String?
+  input        Json?
+  output       String
+  isApproved   Boolean  @default(false)
+  usageCount   Int      @default(0)
+  metadata     Json?
+  createdAt    DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@map("ai_generated_contents")
+}
+
+model SocialAnalytic {
+  id          String         @id @default(cuid())
+  tenantId    String
+  postId      String?
+  campaignId  String?
+  platform    SocialPlatform
+  date        DateTime
+  impressions Int            @default(0)
+  reach       Int            @default(0)
+  engagement  Int            @default(0)
+  likes       Int            @default(0)
+  comments    Int            @default(0)
+  shares      Int            @default(0)
+  clicks      Int            @default(0)
+  views       Int            @default(0)
+  saves       Int            @default(0)
+  metadata    Json?
+  createdAt   DateTime       @default(now())
+
+  post     SocialPost? @relation(fields: [postId], references: [id])
+  campaign Campaign?   @relation(fields: [campaignId], references: [id])
+
+  @@index([tenantId, platform, date])
+  @@map("social_analytics")
+}
+
+model SocialComment {
+  id                String         @id @default(cuid())
+  tenantId          String
+  postId            String
+  platform          SocialPlatform
+  platformCommentId String?
+  authorName        String?
+  authorId          String?
+  content           String
+  sentiment         String?
+  isReplied         Boolean        @default(false)
+  replyContent      String?
+  metadata          Json?
+  receivedAt        DateTime
+  createdAt         DateTime       @default(now())
+
+  post SocialPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@map("social_comments")
+}
+
+// ================================================
+// CRM & AUTOMATION
+// ================================================
+
+model CRMLead {
+  id         String     @id @default(cuid())
+  tenantId   String
+  name       String
+  email      String?
+  phone      String?
+  company    String?
+  source     String?
+  status     LeadStatus @default(NEW)
+  score      Int        @default(0)
+  tags       String[]
+  notes      String?
+  assignedTo String?
+  metadata   Json?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, status])
+  @@map("crm_leads")
+}
+
+model UnifiedInbox {
+  id            String   @id @default(cuid())
+  tenantId      String
+  platform      String
+  channel       String
+  senderId      String
+  senderName    String?
+  content       String
+  mediaUrl      String?
+  isRead        Boolean  @default(false)
+  isResolved    Boolean  @default(false)
+  assignedTo    String?
+  internalNote  String?
+  leadId        String?
+  metadata      Json?
+  receivedAt    DateTime
+  createdAt     DateTime @default(now())
+
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+  assignee User?  @relation("AssignedInbox", fields: [assignedTo], references: [id])
+
+  @@index([tenantId, isResolved])
+  @@map("unified_inbox")
+}
+
+model AutomationRule {
+  id           String            @id @default(cuid())
+  tenantId     String
+  name         String
+  description  String?
+  trigger      AutomationTrigger
+  conditions   Json?
+  action       AutomationAction
+  actionConfig Json
+  isActive     Boolean           @default(true)
+  runCount     Int               @default(0)
+  lastRunAt    DateTime?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("automation_rules")
+}
+
+// ================================================
+// LANGUAGE & LOCALIZATION
+// ================================================
+
+model LanguageSetting {
+  id                  String   @id @default(cuid())
+  tenantId            String   @unique
+  defaultLanguage     String   @default("hi")
+  supportedLanguages  String[]
+  translationEnabled  Boolean  @default(false)
+  dubbingEnabled      Boolean  @default(false)
+  subtitleEnabled     Boolean  @default(true)
+  hinglishEnabled     Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("language_settings")
+}
+
+// ================================================
+// LOGS & OBSERVABILITY
+// ================================================
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  tenantId   String?
+  userId     String?
+  action     String
+  resource   String?
+  resourceId String?
+  details    Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id])
+  user   User?   @relation(fields: [userId], references: [id])
+
+  @@index([tenantId, createdAt])
+  @@index([userId, createdAt])
+  @@map("activity_logs")
+}
+
+model SecurityLog {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  userId    String?
+  event     String
+  severity  LogLevel @default(INFO)
+  details   Json?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id])
+  user   User?   @relation(fields: [userId], references: [id])
+
+  @@index([tenantId, createdAt])
+  @@map("security_logs")
+}
+
+model CostLog {
+  id        String         @id @default(cuid())
+  tenantId  String
+  provider  AIProviderType
+  operation String
+  model     String?
+  cost      Decimal
+  currency  String         @default("USD")
+  metadata  Json?
+  createdAt DateTime       @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, provider, createdAt])
+  @@map("cost_logs")
+}
+
+model ErrorLog {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  userId    String?
+  source    String
+  message   String
+  stack     String?
+  severity  LogLevel @default(ERROR)
+  metadata  Json?
+  resolved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([severity, resolved])
+  @@map("error_logs")
+}
+
+model UsageAnalytic {
+  id                    String   @id @default(cuid())
+  tenantId              String
+  date                  DateTime @db.Date
+  videosGenerated       Int      @default(0)
+  voiceoversGenerated   Int      @default(0)
+  thumbnailsGenerated   Int      @default(0)
+  captionsGenerated     Int      @default(0)
+  dubbingJobsCompleted  Int      @default(0)
+  postsPublished        Int      @default(0)
+  creditsUsed           Int      @default(0)
+  apiCostUsd            Decimal  @default(0)
+  activeUsers           Int      @default(0)
+  storageUsedBytes      BigInt   @default(0)
+  metadata              Json?
+  createdAt             DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, date])
+  @@map("usage_analytics")
+}
+
+model AdminLog {
+  id         String   @id @default(cuid())
+  adminId    String
+  action     String
+  targetType String?
+  targetId   String?
+  details    Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([adminId, createdAt])
+  @@map("admin_logs")
+}
+
+// ================================================
+// SUPPORT & HELP CENTER
+// ================================================
+
+model SupportTicket {
+  id          String         @id @default(cuid())
+  tenantId    String
+  userId      String
+  subject     String
+  description String
+  status      TicketStatus   @default(OPEN)
+  priority    TicketPriority @default(MEDIUM)
+  category    String?
+  assignedTo  String?
+  resolvedAt  DateTime?
+  metadata    Json?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@map("support_tickets")
+}
+
+model FAQCategory {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  icon        String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  faqs FAQ[]
+
+  @@map("faq_categories")
+}
+
+model FAQ {
+  id          String      @id @default(cuid())
+  categoryId  String
+  question    String
+  answer      String
+  featurePage String?
+  sortOrder   Int         @default(0)
+  isPublished Boolean     @default(false)
+  tags        String[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  category FAQCategory @relation(fields: [categoryId], references: [id])
+
+  @@map("faqs")
+}
+
+model HelpArticle {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  content     String
+  category    String?
+  tags        String[]
+  isPublished Boolean  @default(false)
+  viewCount   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("help_articles")
+}
+
+model IntegrationGuide {
+  id          String              @id @default(cuid())
+  provider    IntegrationProvider @unique
+  title       String
+  description String?
+  steps       Json
+  permissions String[]
+  faqs        Json?
+  updatedAt   DateTime            @updatedAt
+
+  @@map("integration_guides")
+}
